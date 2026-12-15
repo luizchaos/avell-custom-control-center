@@ -200,14 +200,14 @@ Writing the 96-byte table plus verification took ~40 s over WMI; restoring ~45 s
 | `0x768` | Status byte |
 | `0x769–0x76B` | R/G/B level of EC-driven single-zone keyboards |
 | `0x7B9` | Battery charge limit |
-| `0x748–0x74B` | EC light bar (control, R, G, B) |
+| `0x748–0x74B` | EC light bar (control, R, G, B) — see §3.1 |
 
 ## 3. Keyboard RGB — ITE 8291 (HID)
 
 | Device | Interface | Usage page | Role (vendor names) |
 |---|---|---|---|
 | `048D:CE00` rev `0x0002` | `MI_01` | `0xFF12` | `USAGE_PAGE_4Zone` → **4-zone keyboard** |
-| `048D:6005` rev `0x0003` | `MI_01` | `0xFF03` | `USAGE_PAGE_Ligbar` / `ME_2ND` → light bar (unconfirmed) |
+| `048D:6005` rev `0x0003` | `MI_01` | `0xFF03` | `USAGE_PAGE_Ligbar` / `ME_2ND` → light bar (see §3.1; the bar stayed dark) |
 
 Both expose a **9-byte feature report**: `byte[0] = 0x00` (report ID) followed by 8 command bytes, sent with
 `HidD_SetFeature`; queries are read back with `HidD_GetFeature`. No administrator rights needed. The vendor waits
@@ -271,3 +271,39 @@ This laptop (project ID `0x0F`) uses the `else` branch.
 
 To return to the vendor's effect (exact bytes read above): `avellcc kb raw 00 08 02 03 01 24 08 01 01`.
 The palette used by the original Wave (slots 1..7) cannot be read back.
+
+### 3.1 Front light bar
+
+**Update 2026-12-15: works.** The bar had a hardware fault: after a repair at a service center it lights, and the HID
+path below drives it. Filmed test (each step 6 s, labels on screen, `avellcc lb …`):
+
+| Result | Steps |
+|---|---|
+| Works | single color in user mode (red, green, blue; white needs the color correction below); firmware effects Breathing, Wave, Rainbow, Marquee, Raindrop, Stack, Impact, Spark, Flash, Mix, RippleO, Alphabet, StarHitting, Thinking, Music and `0x20` |
+| Does not work | Reactive, Ripple, Aurora, Neon (dark); Gaming, StarSpark (fixed blue, ignore the colors). Static = same as single color |
+
+- `0x20` is the vendor's own light bar effect (`strHidLightbarHitting`, "Hitting") and the bar's factory welcome
+  effect. AvellCC calls it `Hitting`.
+- **Color correction** (`WKDColor.cheatRGB_HIDLightbar`): white → (220, 120, 110), orange (255,165,0) → (220, 30, 0),
+  yellow → (220, 120, 0), cyan → (0, 60, 110), violet (139,0,255) → (220, 0, 110); any other color is scaled to
+  R×220/255, G×120/255, B×110/255. Without it white looks bluish/lilac (filmed). Implemented in `Lightbar.CorrectColor`.
+- AvellCC: **Light bar** tab (single color, the 16 effects above, off; brightness, speed), `Core/Keyboard/Lightbar.cs`,
+  `LightbarSettings` in `settings.json`, pipe `setLightbar`, `info.lightbarPresent`. The EC paths below are not used.
+
+**History (2026-11-27), investigated while the bar was faulty:** the vendor service (`GCUService.exe`) has three light
+bar paths. All three were reproduced and every command was accepted, but the bar never lit — not even with Avell Custom
+Control running. That was the hardware fault above.
+
+| Path (vendor class) | What it does | Result here |
+|---|---|---|
+| HID light bar (`HIDRGBLightbar`, light bar type `"3"`) | ITE `048D:6005` `MI_01`, usage page `0xFF03`, firmware `15 02`. Same 9-byte feature commands as the keyboard. For colors the vendor uses **user mode**: `0x08 [2, 0x33, 0, brightness, 0, 0, save]`, then 8 rows of `0x16 [0, row]` + a 65-byte output report `[0, 0, B×21, G×21, R×21]` (`LM_ITE_RGB.Set_ITE_Effect_Type_UserMode_Lightbar`, LED map in `ConvertToLightBarMap`, color correction `WKDColor.cheatRGB_HIDLightbar`) | works after the repair (see above) |
+| EC RGB light bar (`MyRgbLightbarManager`, type `"2"`) | `0x749/0x74A/0x74B` = R/G/B level (vendor level 9 → 200/170/180, `RGBLightBarTable`); `0x748` control: bit 0 app present, bit 2 off, bit 3 no breathing, bit 4/5 apply, bit 7 colorful | EC clears the apply bit, LEDs dark |
+| EC on/off (`MySettingManager.LightBar_Trigger`) | `0x767 = (0x767 & 0xFD) + 2` toggles; `0x768` bit 1 = on | trigger consumed, `0x768` bit 1 stays 0 |
+
+Support flags: `HKLM\SOFTWARE\OEM\GamingCenter2\Support` `LightBar=1`, `RGBLB=1`; EC `0x78E` bit 4 (EC RGB light bar)
+= 0. Original EC values (before any write): `0x748=0x80`, `0x749–0x74B=0`, saved in
+`C:\ProgramData\AvellCC\backup\ec-lightbar.original.json`. Original HID state: `ctrl=Welcome effect=0x20 speed=5
+brightness=36` (restore: `avellcc lb raw 00 08 03 20 05 24 08 00 00`).
+
+CLI used for the experiments: `avellcc lb info|color|fill|raw` (HID, no admin) and
+`avellcc ec lightbar [toggle --yes | set <ctrl> <r> <g> <b> --yes]` (EC, admin, refused while the service runs).

@@ -11,6 +11,9 @@ public static class Ite8291
     public const ushort VendorId = 0x048D;
     public const ushort ProductId4Zone = 0xCE00;
     public const ushort UsagePage4Zone = 0xFF12;
+    /// <summary>Front light bar: a second ITE controller (048D:6005, vendor name "MEZone_Lighbar") with the same commands.</summary>
+    public const ushort ProductIdLightbar = 0x6005;
+    public const ushort UsagePageLightbar = 0xFF03;
     public const int FeatureReportLength = 9;
     public const int Zones = 4;
 
@@ -28,7 +31,7 @@ public static class Ite8291
         Static = 0x01, Breathing = 0x02, Wave = 0x03, Reactive = 0x04, Rainbow = 0x05, Ripple = 0x06,
         Marquee = 0x09, Raindrop = 0x0A, Stack = 0x0C, Impact = 0x0D, Aurora = 0x0E, Neon = 0x0F,
         Spark = 0x11, Flash = 0x12, Mix = 0x13, Gaming = 0x15, RippleO = 0x16, Alphabet = 0x17,
-        StarSpark = 0x18, StarHitting = 0x19, Thinking = 0x21, Music = 0x22, UserMode = 0x33,
+        StarSpark = 0x18, StarHitting = 0x19, Hitting = 0x20, Thinking = 0x21, Music = 0x22, UserMode = 0x33,
     }
 
     /// <summary>
