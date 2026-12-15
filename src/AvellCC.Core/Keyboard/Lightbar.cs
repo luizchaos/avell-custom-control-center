@@ -9,11 +9,11 @@ namespace AvellCC.Core.Keyboard;
 ///   0x08 [2, 0x33 user mode, 0, brightness, 0, 0, save]
 ///   8 × ( 0x16 [0, row]  +  65-byte output report [0, 0, B×21, G×21, R×21] )
 ///
-/// EXPERIMENTAL / UNTESTED: on the A65 LIV every command is accepted but the bar never lit, not even with the vendor
-/// app (docs/HARDWARE.md §3.1). The vendor's per-model LED map (ConvertToLightBarMap) and color correction
-/// (WKDColor.cheatRGB_HIDLightbar) are not reproduced: every LED gets the same, uncorrected color.
+/// Tested on the A65 LIV on 2026-12-15 (after a hardware repair; the bar had been dark): single colors and 16 firmware
+/// effects work (filmed, docs/HARDWARE.md §3.1). Colors go through the vendor's correction (WKDColor.cheatRGB_HIDLightbar)
+/// so white looks white. The vendor's per-model LED map (ConvertToLightBarMap) is not needed for one color on every LED.
 /// </summary>
-public sealed class Lightbar(IFeatureTransport device) : IDisposable
+public sealed class Lightbar(IFeatureTransport device, bool colorCorrection = true) : IDisposable
 {
     public const byte UserModeEffect = 0x33;
     public const byte CmdRowIndex = 0x16;
@@ -21,15 +21,41 @@ public sealed class Lightbar(IFeatureTransport device) : IDisposable
     public const int LedsPerRow = 21;
     public const int OutputReportLength = 65;
 
-    /// <summary>Firmware effects offered for the light bar (same list as the 4-zone keyboard minus Static/Reactive; untested).</summary>
+    /// <summary>
+    /// Firmware effects that visibly work on the light bar (filmed 2026-12-15). Left out: Reactive, Ripple, Aurora, Neon
+    /// (dark), Gaming and StarSpark (fixed blue), Static (same as the single-color mode). Hitting (0x20) is the vendor's
+    /// own light bar effect ("strHidLightbarHitting").
+    /// </summary>
     public static readonly Ite8291.Effect[] Effects =
-        [Ite8291.Effect.Breathing, Ite8291.Effect.Wave, Ite8291.Effect.Rainbow, Ite8291.Effect.Flash, Ite8291.Effect.Mix];
+    [
+        Ite8291.Effect.Hitting, Ite8291.Effect.Breathing, Ite8291.Effect.Wave, Ite8291.Effect.Rainbow, Ite8291.Effect.Marquee,
+        Ite8291.Effect.Raindrop, Ite8291.Effect.Stack, Ite8291.Effect.Impact, Ite8291.Effect.Spark, Ite8291.Effect.Flash,
+        Ite8291.Effect.Mix, Ite8291.Effect.RippleO, Ite8291.Effect.Alphabet, Ite8291.Effect.StarHitting,
+        Ite8291.Effect.Thinking, Ite8291.Effect.Music,
+    ];
+
+    /// <summary>
+    /// Vendor color correction for the light bar (WKDColor.cheatRGB_HIDLightbar): its green and blue LEDs are much
+    /// stronger, so five palette colors have hand-tuned values and every other color is scaled to 220/120/110.
+    /// </summary>
+    public static Rgb CorrectColor(Rgb c) => (c.R, c.G, c.B) switch
+    {
+        (255, 255, 255) => new Rgb(220, 120, 110),   // white
+        (255, 165, 0) => new Rgb(220, 30, 0),        // orange
+        (255, 255, 0) => new Rgb(220, 120, 0),       // yellow
+        (0, 255, 255) => new Rgb(0, 60, 110),        // cyan
+        (139, 0, 255) => new Rgb(220, 0, 110),       // violet
+        _ => new Rgb((byte)(220 * c.R / 255), (byte)(120 * c.G / 255), (byte)(110 * c.B / 255)),
+    };
+
+    private Rgb Color(Rgb c) => colorCorrection ? CorrectColor(c) : c;
 
     private readonly object _lock = new();
 
     /// <summary>Fixed color on every LED (user mode). Falls back to a firmware Static effect without output reports.</summary>
     public void Static(Rgb color, int brightness, bool save)
     {
+        color = Color(color);
         lock (_lock)
         {
             if (device is not IOutputTransport output)
@@ -54,7 +80,7 @@ public sealed class Lightbar(IFeatureTransport device) : IDisposable
     {
         var packets = new List<byte[]>();
         byte colorMode = 0;
-        if (color is { } c) { packets.Add(Ite8291.SetSlotColor(1, c)); colorMode = 1; }
+        if (color is { } c) { packets.Add(Ite8291.SetSlotColor(1, Color(c))); colorMode = 1; }
         packets.Add(Ite8291.SetEffect(Ite8291.Control.Apply, effect, speed, brightness, colorMode, direction, save));
         lock (_lock) Send([.. packets]);
     }

@@ -514,10 +514,10 @@ static void PrintLightbarRegisters(IEcAccess ec)
 // Light bar experiment: vendor sequence LM_ITE_RGB.Set_ITE_Effect_Type_UserMode_Lightbar.
 // 0x08 [2, 0x33 user mode, 0, brightness, 0, 0, 0], then 8 rows: 0x16 row index + 65-byte output report
 // [0, 0, B x21, G x21, R x21]. Every LED gets the same color here.
-static int LightbarFill(Rgb color, int brightnessLevel)
+static int LightbarFill(Rgb color, int brightnessLevel, bool raw)
 {
     var level = brightnessLevel < 0 ? 4 : Math.Clamp(brightnessLevel, 0, 4);
-    using var bar = new Lightbar(HidFeatureDevice.Open(Ite8291.VendorId, Ite8291.UsagePageLightbar));
+    using var bar = new Lightbar(HidFeatureDevice.Open(Ite8291.VendorId, Ite8291.UsagePageLightbar), colorCorrection: !raw);
     bar.Static(color, level, save: false);
     Console.WriteLine($"Light bar user mode: {color.R:X2}{color.G:X2}{color.B:X2}, brightness level {level}.");
     return 0;
@@ -528,7 +528,7 @@ static int Keyboard(string[] args, bool lightbar = false)
 {
     if (args.Length == 0) return Usage();
     var options = Options.Parse(args[1..]);
-    if (lightbar && args[0] == "fill" && options.Positional.Count == 1) return LightbarFill(Options.ParseRgb(options.Positional[0]), options.Brightness);
+    if (lightbar && args[0] == "fill" && options.Positional.Count == 1) return LightbarFill(Options.ParseRgb(options.Positional[0]), options.Brightness, options.Raw);
     using var kb = new FourZoneKeyboard(HidFeatureDevice.Open(Ite8291.VendorId, lightbar ? Ite8291.UsagePageLightbar : Ite8291.UsagePage4Zone),
                                         FourZoneKeyboard.DefaultProjectId, colorCorrection: !options.Raw && !lightbar);
     switch (args[0])

@@ -235,16 +235,16 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Front light bar: experimental, never seen working on the A65 LIV (docs/HARDWARE.md §3.1) -->
+                </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ============ LIGHT BAR ============ (tested 2026-12-15, docs/HARDWARE.md §3.1) -->
+            <TabItem Header="{l:Tr tab.lightbar}" Tag="lightbar">
+                <StackPanel Margin="8" Width="640" HorizontalAlignment="Left">
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="{l:Tr lb.title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <Border Background="{StaticResource Warn}" CornerRadius="4" Padding="6,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{l:Tr lb.experimental}" Foreground="#16181D" FontSize="11" FontWeight="SemiBold"/>
-                                </Border>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" Text="{l:Tr lb.warning}"/>
+                            <TextBlock Text="{l:Tr lb.title}" FontWeight="SemiBold" Margin="0,0,0,12"/>
                             <Grid x:Name="LbControls">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="140"/>
@@ -277,7 +277,6 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                </ScrollViewer>
             </TabItem>
 
             <!-- ============ SETTINGS ============ -->

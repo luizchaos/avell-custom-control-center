@@ -10,6 +10,7 @@
   "tab.dashboard": "Dashboard",
   "tab.fans": "Fans",
   "tab.keyboard": "Keyboard",
+  "tab.lightbar": "Light bar",
   "tab.settings": "Settings",
 
   "dash.temperature": "temperature",
@@ -100,8 +101,6 @@
   "kb.profileOverwrite": "Replace the profile '{0}' with the current settings?",
   "kb.profileDeleteConfirm": "Delete the profile '{0}'?",
   "lb.title": "Front light bar",
-  "lb.experimental": "EXPERIMENTAL",
-  "lb.warning": "Untested: built from the Avell app's protocol, but on the test laptop (A65 LIV) the bar never lit, not even with Avell Custom Control. If it works on yours, please report it on GitHub.",
   "lb.mode.static": "Single color",
   "lb.mode.effect": "Effect",
   "lb.mode.off": "Off",

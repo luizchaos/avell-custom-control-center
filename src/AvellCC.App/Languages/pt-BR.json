@@ -10,6 +10,7 @@
   "tab.dashboard": "Painel",
   "tab.fans": "Ventoinhas",
   "tab.keyboard": "Teclado",
+  "tab.lightbar": "Barra de LED",
   "tab.settings": "Configurações",
 
   "dash.temperature": "temperatura",
@@ -100,8 +101,6 @@
   "kb.profileOverwrite": "Substituir o perfil '{0}' pelas configurações atuais?",
   "kb.profileDeleteConfirm": "Excluir o perfil '{0}'?",
   "lb.title": "Barra de LED frontal",
-  "lb.experimental": "EXPERIMENTAL",
-  "lb.warning": "Não testado: feito a partir do protocolo do app da Avell, mas no notebook de teste (A65 LIV) a barra nunca acendeu, nem com o Avell Custom Control. Se funcionar no seu, conte no GitHub.",
   "lb.mode.static": "Cor fixa",
   "lb.mode.effect": "Efeito",
   "lb.mode.off": "Desligada",
